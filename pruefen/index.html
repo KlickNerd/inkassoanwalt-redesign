@@ -55,8 +55,13 @@ h2{font-size:26px;margin:36px 0 12px}
 .feld .zeile button{border:0;background:none;color:#8B6A2E;font-weight:600;font-size:15px;padding:4px 0}
 .vorschlag{font-size:14px;color:#5A6172}
 .vorschlag button{color:#2B5BA8!important}
-.knoepfe{display:flex;flex-direction:column;gap:10px;margin-top:28px}
-.knoepfe .reihe{display:flex;gap:10px;flex-wrap:wrap}
+.panel{padding-bottom:0}
+.knoepfe{position:sticky;bottom:0;margin:28px -26px 0;padding:14px 26px 18px;background:#F4F1EA;border-top:1px solid #DDD6C8;box-shadow:0 -8px 20px rgba(27,42,74,.06);display:flex;flex-direction:column;gap:10px}
+.knoepfe .reihe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.knoepfe .gross{flex:1;justify-content:center}
+.knoepfe .info{font-size:14px;color:#5A6172}
+.knoepfe .link{border:0;background:none;color:#8B6A2E;font-weight:600;font-size:16px;padding:8px 4px}
+.gemerkt{font-size:14px;color:#2F6B3F;font-weight:600}
 .hinweis{background:#fff;border-radius:12px;padding:16px;margin-top:12px;font-size:16px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1B2A4A;color:#fff;padding:16px 24px;border-radius:12px;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw;display:none;z-index:9}
 .fehler{background:#8A2B2B}
@@ -122,10 +127,13 @@ h2{font-size:26px;margin:36px 0 12px}
     </div>
 
     <div class="knoepfe">
-      <button class="gross gruen" id="freigeben">✓ Seite freigeben</button>
+      <div class="info">Ihre Eingaben werden auf diesem Gerät gemerkt. Abgeschickt werden sie erst mit einem dieser Knöpfe.</div>
+      <div class="reihe">
+        <button class="gross gruen" id="freigeben">✓ Seite freigeben</button>
+      </div>
       <div class="reihe">
         <button class="zweit" id="speichern">Nur speichern, später freigeben</button>
-        <button class="zweit" id="ueberspringen">Überspringen →</button>
+        <button class="link" id="ueberspringen">Überspringen →</button>
       </div>
     </div>
   </div>
@@ -263,13 +271,11 @@ function kontext(el) {
     if (!hoch || hoch === el.ownerDocument.body || hoch.querySelectorAll('.ph').length > 3 || hoch.textContent.length > 600) break;
     block = hoch;
   }
-  var klon = block.cloneNode(true);
-  var marker = klon.querySelectorAll('.ph');
-  var txt = '';
-  // Text des Blocks, die betroffene Stelle markiert
-  var alle = block.querySelectorAll('.ph'), idx = Array.prototype.indexOf.call(alle, el);
-  marker.forEach(function (p, k) { p.textContent = (k === idx ? '\u0001' : '') + p.textContent + (k === idx ? '\u0002' : ''); });
-  txt = klon.textContent.replace(/\s+/g, ' ').trim();
+  // Text des Blocks so lesen, wie er dargestellt wird (mit Abständen), die betroffene Stelle kurz markieren
+  var original = el.textContent;
+  el.textContent = '\u0001' + original + '\u0002';
+  var txt = (block.innerText || block.textContent).replace(/\s+/g, ' ').trim();
+  el.textContent = original;
   if (txt.length > 260) {
     var a = txt.indexOf('\u0001'); var start = Math.max(0, a - 120);
     txt = (start > 0 ? '… ' : '') + txt.slice(start, start + 260) + ' …';
@@ -315,8 +321,8 @@ function rahmenGeladen() {
     var frueher = !wert && !allgemein && daten.antworten[f.text];
     h += '<div class="feld" id="feld' + k + '"><div class="ctx">' + f.ctx + '</div>' +
          '<textarea data-k="' + k + '" rows="2" placeholder="Ihre Angabe">' + wert.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea>' +
-         '<div class="zeile">' + (frueher ? '<span class="vorschlag">Auf einer anderen Seite schrieben Sie: „' + frueher.replace(/</g, '&lt;') +
-         '“ <button data-ueber="' + k + '">übernehmen</button></span>' : '<span></span>') +
+         '<div class="zeile">' + (wert ? '<span class="gemerkt">✓ gemerkt</span>' : frueher ? '<span class="vorschlag">Auf einer anderen Seite schrieben Sie: „' + frueher.replace(/</g, '&lt;') +
+         '“ <button data-ueber="' + k + '">übernehmen</button></span>' : '<span class="gemerkt"></span>') +
          '<button data-zeig="' + k + '">Auf der Seite zeigen</button></div></div>';
   });
   $('felder').innerHTML = h;
@@ -390,7 +396,13 @@ $('felder').addEventListener('click', function (e) {
   if (b.dataset.ueber) { var ta = document.querySelector('textarea[data-k="' + b.dataset.ueber + '"]'); ta.value = daten.antworten[felder[+b.dataset.ueber].text]; b.parentNode.remove(); eingabenMerken(); }
 });
 $('felder').addEventListener('focusin', function (e) { if (e.target.dataset.k) zeige(+e.target.dataset.k); });
-$('felder').addEventListener('input', eingabenMerken);
+$('felder').addEventListener('input', function (e) {
+  eingabenMerken();
+  var ta = e.target; if (!ta.dataset || ta.dataset.k === undefined) return;
+  var zeile = ta.parentNode.querySelector('.zeile'), links = zeile.firstChild;
+  if (ta.value.trim()) { if (!links.classList.contains('gemerkt')) { var g = document.createElement('span'); g.className = 'gemerkt'; zeile.replaceChild(g, links); links = g; } links.textContent = '✓ gemerkt'; }
+  else if (links.classList.contains('gemerkt')) links.textContent = '';
+});
 $('anmerkung').addEventListener('input', eingabenMerken);
 $('freigeben').onclick = function () { absenden(true); };
 $('speichern').onclick = function () { absenden(false); };
