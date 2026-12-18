@@ -356,7 +356,9 @@ function senden(slug, mitFreigabe) {
   if (paket.anmerkung) text += '**Wunsch zum Text:**\n> ' + paket.anmerkung.replace(/\n/g, '\n> ') + '\n\n';
   if (antworten.length) text += '**Ausgefüllt:**\n' + antworten.map(function (a) { return '- ' + a.alt + (a.anzahl > 1 ? ' (Stelle ' + a.nr + ')' : '') + ' → ' + a.neu; }).join('\n') + '\n\n';
   text += '```json\n' + JSON.stringify(paket) + '\n```\n';
-  var form = new URLSearchParams({ code: daten.code || '', titel: 'Prüfung: ' + s.titel + (mitFreigabe ? ' (freigegeben)' : ''), body: text });
+  var titel = 'Prüfung: ' + s.titel + (mitFreigabe ? ' (freigegeben)' : '');
+  // „anfrage“ geht unverändert als JSON an die GitHub-API, deshalb hier schon fertig kodiert
+  var form = new URLSearchParams({ code: daten.code || '', anfrage: JSON.stringify({ title: titel, body: text }) });
   d.offen = { freigabe: !!mitFreigabe }; sichern();
   return fetch(WEBHOOK, { method: 'POST', body: form }).then(function (r) {
     return r.text().then(function (t) {
