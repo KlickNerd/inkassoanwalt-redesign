@@ -1,1 +1,1 @@
-Seite `/sitemap`: gespeichert, noch nicht freigegeben.
+Seite `/datenschutz`: gespeichert, noch nicht freigegeben.
