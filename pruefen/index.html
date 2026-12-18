@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Seiten prüfen und freigeben</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../assets/fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../assets/fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Serif 4';font-weight:400;font-display:swap;src:url(../assets/fonts/source-serif-4-latin-400-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:#1B2A4A;background:#F4F1EA;font-size:18px;line-height:1.55}
+.serif{font-family:'Source Serif 4',Georgia,serif;font-weight:400}
+button{font:inherit;cursor:pointer}
+.kopf{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 24px;background:#1B2A4A;color:#fff}
+.kopf .titel{font-size:22px}
+.kopf .fort{flex:1;min-width:220px}
+.balken{height:10px;border-radius:10px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}
+.balken span{display:block;height:100%;background:#E0B252;width:0}
+.kopf button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:10px 16px}
+.wrap{max-width:980px;margin:0 auto;padding:36px 24px 80px}
+h1{font-size:40px;line-height:1.15;margin:0 0 12px}
+h2{font-size:26px;margin:36px 0 12px}
+.lead{font-size:20px;color:#333D4F;max-width:760px}
+.schritte{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+.schritte div{background:#fff;border-radius:12px;padding:20px}
+.schritte b{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#1B2A4A;color:#fff;margin-bottom:10px}
+.gross{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:10px;padding:18px 28px;font-size:20px;font-weight:600;background:#1B2A4A;color:#fff}
+.gross.gruen{background:#2F6B3F}
+.zweit{border:1px solid #1B2A4A;background:#fff;color:#1B2A4A;border-radius:10px;padding:14px 20px;font-size:17px}
+.liste{background:#fff;border-radius:12px;overflow:hidden}
+.liste button{display:flex;width:100%;align-items:center;gap:14px;text-align:left;border:0;border-top:1px solid #ECE7DC;background:#fff;padding:14px 18px;font-size:17px;color:#1B2A4A}
+.liste button:first-child{border-top:0}
+.liste button:hover{background:#FAF8F3}
+.st{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #C9C1B0;color:#8B6A2E}
+.st.ok{background:#2F6B3F;border-color:#2F6B3F;color:#fff}
+.st.teil{background:#FFF1B8;border-color:#E0B252}
+.mehr{margin-left:auto;font-size:14px;color:#5A6172}
+/* Seitenansicht */
+.ansicht{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);height:calc(100vh - 74px)}
+.ansicht iframe{width:100%;height:100%;border:0;background:#fff}
+.panel{overflow:auto;padding:24px 26px 40px;border-left:1px solid #DDD6C8}
+.panel h2{margin:0 0 4px;font-size:26px}
+.klein{font-size:15px;color:#5A6172}
+.schritt{margin-top:26px}
+.schritt>.k{font-size:14px;font-weight:600;color:#8B6A2E;text-transform:uppercase;letter-spacing:.05em}
+.feld{background:#fff;border-radius:12px;padding:16px;margin-top:12px;border:2px solid transparent}
+.feld.aktiv{border-color:#E0B252}
+.feld .ctx{font-size:15px;color:#333D4F;margin-bottom:10px}
+.feld mark{background:#FFF1B8;padding:1px 5px;border-radius:3px;color:#4D3B00}
+.feld textarea,.anm{width:100%;font:inherit;font-size:17px;border:1px solid #C9C1B0;border-radius:8px;padding:10px 12px;min-height:52px;resize:vertical;background:#fff}
+.feld .zeile{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.feld .zeile button{border:0;background:none;color:#8B6A2E;font-weight:600;font-size:15px;padding:4px 0}
+.vorschlag{font-size:14px;color:#5A6172}
+.vorschlag button{color:#2B5BA8!important}
+.knoepfe{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.knoepfe .reihe{display:flex;gap:10px;flex-wrap:wrap}
+.hinweis{background:#fff;border-radius:12px;padding:16px;margin-top:12px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1B2A4A;color:#fff;padding:16px 24px;border-radius:12px;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw;display:none;z-index:9}
+.fehler{background:#8A2B2B}
+[hidden]{display:none!important}
+@media (max-width:900px){
+ .ansicht{display:block;height:auto}
+ .ansicht iframe{height:65vh}
+ .panel{border-left:0}
+ .schritte{grid-template-columns:1fr}
+ h1{font-size:32px}
+}
+</style>
+</head>
+<body>
+
+<div class="kopf">
+  <div class="titel serif">Seiten prüfen und freigeben</div>
+  <div class="fort"><span id="fortText">0 von 0 Seiten freigegeben</span><div class="balken"><span id="fortBalken"></span></div></div>
+  <button id="zurUebersicht" hidden>Alle Seiten</button>
+</div>
+
+<!-- Ohne Zugangslink -->
+<div class="wrap" id="ohneCode" hidden>
+  <h1 class="serif">Bitte den Link aus der Nachricht verwenden</h1>
+  <p class="lead">Diese Seite funktioniert nur mit dem persönlichen Link, den Sie von Dominik bekommen haben. Öffnen Sie bitte diesen Link.</p>
+</div>
+
+<!-- Übersicht -->
+<div class="wrap" id="uebersicht" hidden>
+  <h1 class="serif">Guten Tag, Herr Waßerfall.</h1>
+  <p class="lead">Ihre neue Webseite ist fertig geschrieben. Bevor sie online geht, schauen Sie bitte jede Seite einmal durch. Sie können jederzeit aufhören und später weitermachen. Alles, was Sie eingeben, wird sofort gespeichert.</p>
+  <div class="schritte">
+    <div><b>1</b>Seite links in Ruhe lesen.</div>
+    <div><b>2</b>Gelb markierte Stellen rechts ausfüllen. Was Sie nicht wissen, lassen Sie einfach leer.</div>
+    <div><b>3</b>Auf „Seite freigeben“ klicken. Wünsche zum Text schreiben Sie in das Feld darüber.</div>
+  </div>
+  <button class="gross" id="weiter">Mit der nächsten Seite weitermachen →</button>
+  <div id="gruppen"></div>
+</div>
+
+<!-- Seitenansicht -->
+<div class="ansicht" id="ansicht" hidden>
+  <iframe id="rahmen" title="Vorschau der Seite"></iframe>
+  <div class="panel">
+    <p class="klein" id="seiteNr"></p>
+    <h2 class="serif" id="seiteTitel"></h2>
+    <p class="klein" id="seiteStatus"></p>
+
+    <div class="schritt">
+      <div class="k">Schritt 1</div>
+      <div>Lesen Sie die Seite links in Ruhe durch. Mit dem Mausrad oder dem Finger scrollen Sie nach unten.</div>
+    </div>
+
+    <div class="schritt">
+      <div class="k">Schritt 2: gelbe Stellen</div>
+      <div id="felder"><p class="klein">Seite wird geladen …</p></div>
+    </div>
+
+    <div class="schritt">
+      <div class="k">Schritt 3: Ihre Wünsche zum Text</div>
+      <div class="klein" style="margin:6px 0">Möchten Sie etwas anders haben? Schreiben Sie es einfach hier hinein, zum Beispiel „Im zweiten Absatz bitte … statt …“.</div>
+      <textarea class="anm" id="anmerkung" rows="4" placeholder="Optional"></textarea>
+    </div>
+
+    <div class="knoepfe">
+      <button class="gross gruen" id="freigeben">✓ Seite freigeben</button>
+      <div class="reihe">
+        <button class="zweit" id="speichern">Nur speichern, später freigeben</button>
+        <button class="zweit" id="ueberspringen">Überspringen →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Make-Webhook, der die Antworten als GitHub-Issue ablegt. Der Zugangscode steht nur in Jans Link.
+var WEBHOOK = 'https://hook.us2.make.com/3svy2w5tmf9o05o6nynw2i46lsq42chv';
+
+var SEITEN = [
+  ['Hauptseiten', [
+    ['', 'Startseite'], ['leistungen', 'Leistungen'], ['kosten', 'Kosten'], ['jan-wasserfall', 'Über Jan Waßerfall'],
+    ['kontakt', 'Kontakt'], ['inkasso-online-beauftragen', 'Inkasso online beauftragen'], ['faq', 'Häufige Fragen']]],
+  ['Leistungen', [
+    ['inkasso-oesterreich', 'Inkasso Österreich'], ['forderung-deutschland-eintreiben', 'Inkasso Deutschland für Gläubiger aus Österreich'],
+    ['exekution-deutschland-kanzleien', 'Für Kanzleien aus Österreich'], ['exekution-oesterreich-kanzleien', 'Für Kanzleien aus Deutschland'],
+    ['inkasso-unternehmen', 'Inkasso für Unternehmen'], ['mahnverfahren-anwalt', 'Mahnverfahren mit Anwalt'],
+    ['zwangsvollstreckung-glaeubiger', 'Zwangsvollstreckung'], ['inkasso-eu-ausland', 'Inkasso im EU-Ausland'],
+    ['inkasso-berlin', 'Inkasso Berlin'], ['inkasso-handwerk', 'Inkasso für Handwerker'], ['inkasso-transport-logistik', 'Inkasso für Spedition und Transport'],
+    ['inkasso-vermieter', 'Inkasso für Vermieter'], ['inkasso-privatpersonen', 'Inkasso für Privatpersonen'], ['kooperation', 'Kooperation']]],
+  ['Ratgeber', [
+    ['ratgeber', 'Ratgeber: Übersicht'], ['glossar', 'Glossar'],
+    ['ratgeber/kunde-zahlt-nicht', 'Kunde zahlt Rechnung nicht'], ['ratgeber/zahlungserinnerung', 'Zahlungserinnerung'],
+    ['ratgeber/mahnung-muster', 'Mahnung Muster'], ['ratgeber/mahngebuehren-verzugspauschale', 'Mahngebühren und 40 € Pauschale'],
+    ['ratgeber/rechte-bei-zahlungsverzug', 'Lieferstopp bei Zahlungsverzug'], ['ratgeber/einwaende-des-kunden', 'Einwände des Kunden'],
+    ['ratgeber/anwalt-oder-inkassobuero', 'Anwalt oder Inkassobüro?'], ['ratgeber/ratenzahlungsvereinbarung', 'Ratenzahlungsvereinbarung'],
+    ['ratgeber/schuldanerkenntnis', 'Schuldanerkenntnis'], ['ratgeber/klagen-oder-nicht', 'Klagen oder nicht?'],
+    ['ratgeber/widerspruch-mahnbescheid-glaeubiger', 'Widerspruch gegen Mahnbescheid'], ['ratgeber/vollstreckungsbescheid', 'Vollstreckungsbescheid'],
+    ['ratgeber/verjaehrung-titel', 'Verjährung von Titeln'], ['ratgeber/vermoegensauskunft', 'Vermögensauskunft'],
+    ['ratgeber/kontopfaendung-lohnpfaendung', 'Kontopfändung und Lohnpfändung'], ['ratgeber/digitale-vollstreckung', 'Vollstreckung digital'],
+    ['ratgeber/eigentumsvorbehalt', 'Eigentumsvorbehalt'], ['ratgeber/forderungsausfaelle-vermeiden', 'Forderungsausfall vermeiden'],
+    ['ratgeber/forderungsausfall-umsatzsteuer', 'Forderungsausfall und Umsatzsteuer'], ['ratgeber/geschaeftsfuehrerhaftung', 'Geschäftsführerhaftung'],
+    ['ratgeber/insolvenzanfechtung', 'Insolvenzanfechtung'], ['ratgeber/forderung-anmelden-insolvenz', 'Forderung in der Insolvenz anmelden'],
+    ['ratgeber/kunde-im-ausland-zahlt-nicht', 'Kunde im Ausland zahlt nicht'], ['ratgeber/europaeisches-mahnverfahren', 'Europäisches Mahnverfahren'],
+    ['ratgeber/vertraege-oesterreichische-kunden', 'Verträge mit österreichischen Kunden'], ['ratgeber/mahnklage-zahlungsbefehl-oesterreich', 'Mahnklage Österreich'],
+    ['ratgeber/exekution-oesterreich', 'Exekution in Österreich'], ['ratgeber/deutsches-urteil-oesterreich-vollstrecken', 'Deutsches Urteil in Österreich vollstrecken'],
+    ['wann-verjaehren-rechnungen-forderungen', 'Wann verjährt eine Rechnung?'],
+    ['verjaehrungsstopp-bei-verschwundenen-schuldnern-was-tun-wenn-die-adresse-weg-ist', 'Schuldner unbekannt verzogen']]],
+  ['Rechtliches', [['impressum', 'Impressum'], ['datenschutz', 'Datenschutz']]]
+];
+var ALLE = [];
+SEITEN.forEach(function (g) { g[1].forEach(function (s) { ALLE.push({ slug: s[0], titel: s[1], gruppe: g[0] }); }); });
+
+var $ = function (id) { return document.getElementById(id); };
+var SPEICHER = 'pruefen-v1';
+var daten = JSON.parse(localStorage.getItem(SPEICHER) || '{"seiten":{},"antworten":{}}');
+var server = { seiten: {} };
+var aktuell = -1, felder = [];
+
+function sichern() { localStorage.setItem(SPEICHER, JSON.stringify(daten)); }
+function seite(slug) { return daten.seiten[slug] || (daten.seiten[slug] = {}); }
+function freigegeben(slug) { return (server.seiten[slug] && server.seiten[slug].freigegeben) || seite(slug).freigegeben; }
+function toast(text, fehler) {
+  var t = $('toast'); t.textContent = text; t.className = 'toast' + (fehler ? ' fehler' : ''); t.style.display = 'block';
+  clearTimeout(t._z); t._z = setTimeout(function () { t.style.display = 'none'; }, fehler ? 9000 : 4500);
+}
+
+// Zugangscode aus dem Link übernehmen
+var m = location.hash.match(/code=([A-Za-z0-9_-]+)/);
+if (m) { daten.code = m[1]; sichern(); history.replaceState(null, '', location.pathname); }
+
+function fortschritt() {
+  var n = ALLE.filter(function (s) { return freigegeben(s.slug); }).length;
+  $('fortText').textContent = n + ' von ' + ALLE.length + ' Seiten freigegeben';
+  $('fortBalken').style.width = (100 * n / ALLE.length) + '%';
+}
+
+function uebersicht() {
+  aktuell = -1;
+  $('ansicht').hidden = true; $('uebersicht').hidden = false; $('zurUebersicht').hidden = true;
+  var h = '';
+  SEITEN.forEach(function (g) {
+    h += '<h2 class="serif">' + g[0] + '</h2><div class="liste">';
+    ALLE.forEach(function (s, i) {
+      if (s.gruppe !== g[0]) return;
+      var d = seite(s.slug), ok = freigegeben(s.slug), teil = !ok && (d.gespeichert || d.anmerkung);
+      var mehr = ok ? 'freigegeben' : teil ? 'angefangen' : '';
+      if (d.anmerkung) mehr += (mehr ? ', ' : '') + 'mit Wunsch';
+      h += '<button data-i="' + i + '"><span class="st ' + (ok ? 'ok' : teil ? 'teil' : '') + '">' + (ok ? '✓' : '') + '</span>' +
+           s.titel + '<span class="mehr">' + mehr + '</span></button>';
+    });
+    h += '</div>';
+  });
+  $('gruppen').innerHTML = h;
+  fortschritt();
+  window.scrollTo(0, 0);
+}
+
+function naechsteOffene(ab) {
+  for (var k = 1; k <= ALLE.length; k++) {
+    var i = (ab + k) % ALLE.length;
+    if (!freigegeben(ALLE[i].slug)) return i;
+  }
+  return -1;
+}
+
+function oeffne(i) {
+  if (i < 0) { uebersicht(); toast('Alle Seiten sind freigegeben. Vielen Dank!'); return; }
+  aktuell = i;
+  var s = ALLE[i], d = seite(s.slug);
+  $('uebersicht').hidden = true; $('ansicht').hidden = false; $('zurUebersicht').hidden = false;
+  $('seiteNr').textContent = 'Seite ' + (i + 1) + ' von ' + ALLE.length + ' · ' + s.gruppe;
+  $('seiteTitel').textContent = s.titel;
+  $('seiteStatus').textContent = freigegeben(s.slug) ? '✓ Diese Seite haben Sie schon freigegeben. Sie können sie trotzdem noch einmal ändern.' : '';
+  $('anmerkung').value = d.anmerkung || '';
+  $('felder').innerHTML = '<p class="klein">Seite wird geladen …</p>';
+  $('rahmen').src = '../' + (s.slug ? s.slug + '/' : '');
+  document.querySelector('.panel').scrollTop = 0;
+  fortschritt();
+}
+
+function kontext(el) {
+  var td = el.closest('td');
+  if (td) {
+    var tr = td.parentElement, tab = td.closest('table'), sp = Array.prototype.indexOf.call(tr.children, td);
+    var kopf = tab.querySelector('thead tr') || tab.querySelector('tr');
+    var spalte = kopf && kopf.children[sp] ? kopf.children[sp].textContent.trim() : '';
+    var zeile = tr.children[0] !== td ? tr.children[0].textContent.trim() : '';
+    var e = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    var rest = td.textContent.replace(el.textContent, '\u0001').replace(/\s+/g, ' ').trim();
+    return '<span class="klein">Tabelle' + (zeile ? ', Zeile „' + e(zeile) + '“' : '') + (spalte ? ', Spalte „' + e(spalte) + '“' : '') +
+           ':</span><br>' + e(rest).replace('\u0001', '<mark>' + e(el.textContent.trim()) + '</mark>');
+  }
+  var block = el.closest('p,li,td,th,h1,h2,h3,h4,dd,dt,blockquote') || el.parentElement;
+  // Steht die Stelle allein, so weit nach oben gehen, bis etwas Text drumherum steht
+  var eigenerText = function (b) {
+    var n = b.textContent.trim().length;
+    b.querySelectorAll('.ph').forEach(function (x) { n -= x.textContent.trim().length; });
+    return n;
+  };
+  for (var z = 0; z < 4 && eigenerText(block) < 25; z++) {
+    var hoch = (block.tagName === 'TD' && block.closest('tr')) || block.parentElement;
+    if (!hoch || hoch === el.ownerDocument.body || hoch.querySelectorAll('.ph').length > 3 || hoch.textContent.length > 600) break;
+    block = hoch;
+  }
+  var klon = block.cloneNode(true);
+  var marker = klon.querySelectorAll('.ph');
+  var txt = '';
+  // Text des Blocks, die betroffene Stelle markiert
+  var alle = block.querySelectorAll('.ph'), idx = Array.prototype.indexOf.call(alle, el);
+  marker.forEach(function (p, k) { p.textContent = (k === idx ? '\u0001' : '') + p.textContent + (k === idx ? '\u0002' : ''); });
+  txt = klon.textContent.replace(/\s+/g, ' ').trim();
+  if (txt.length > 260) {
+    var a = txt.indexOf('\u0001'); var start = Math.max(0, a - 120);
+    txt = (start > 0 ? '… ' : '') + txt.slice(start, start + 260) + ' …';
+  }
+  var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  return esc(txt).replace('\u0001', '<mark>').replace('\u0002', '</mark>');
+}
+
+function rahmenGeladen() {
+  if (aktuell < 0) return;
+  var doc; try { doc = $('rahmen').contentDocument; } catch (e) { return; }
+  if (!doc) return;
+  var st = doc.createElement('style');
+  st.textContent = '.ph.zeigen{outline:4px solid #E0B252;outline-offset:3px;animation:blink 1s 3}@keyframes blink{50%{outline-color:transparent}}';
+  doc.head.appendChild(st);
+  var s = ALLE[aktuell], d = seite(s.slug);
+  d.antworten = d.antworten || {};
+  var zaehler = {}, alle = [];
+  doc.querySelectorAll('.ph').forEach(function (el) {
+    var t = el.textContent.trim();
+    if (!t || el.closest('.band, [aria-hidden="true"]') || /^Entwurf/.test(t)) return;
+    zaehler[t] = (zaehler[t] || 0) + 1;
+    alle.push({ text: t, nr: zaehler[t], el: el });
+  });
+  felder = [];
+  alle.forEach(function (f) {
+    f.anzahl = zaehler[f.text];
+    f.schluessel = f.text + '\u0000' + f.nr;
+    if (/^\[Datum bei (Freigabe|Veröffentlichung)\]$/.test(f.text)) return;
+    f.ctx = kontext(f.el);
+    felder.push(f);
+  });
+  d.anzahl = zaehler; sichern();
+  if (!felder.length) {
+    $('felder').innerHTML = '<div class="hinweis">Auf dieser Seite gibt es nichts auszufüllen.</div>';
+    return;
+  }
+  var h = '<div class="klein" style="margin:6px 0">' + felder.length + (felder.length === 1 ? ' Stelle' : ' Stellen') +
+          '. Was Sie hier eintragen, ersetzt die gelbe Markierung auf der Seite. Was Sie nicht wissen, lassen Sie leer.</div>';
+  felder.forEach(function (f, k) {
+    var wert = d.antworten[f.schluessel] || '';
+    var allgemein = /^\[(€|Datum|Jahr|Link|Betrag|Dauer)/.test(f.text) || f.anzahl > 1;
+    var frueher = !wert && !allgemein && daten.antworten[f.text];
+    h += '<div class="feld" id="feld' + k + '"><div class="ctx">' + f.ctx + '</div>' +
+         '<textarea data-k="' + k + '" rows="2" placeholder="Ihre Angabe">' + wert.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea>' +
+         '<div class="zeile">' + (frueher ? '<span class="vorschlag">Auf einer anderen Seite schrieben Sie: „' + frueher.replace(/</g, '&lt;') +
+         '“ <button data-ueber="' + k + '">übernehmen</button></span>' : '<span></span>') +
+         '<button data-zeig="' + k + '">Auf der Seite zeigen</button></div></div>';
+  });
+  $('felder').innerHTML = h;
+}
+
+function zeige(k) {
+  var f = felder[k]; if (!f) return;
+  document.querySelectorAll('.feld').forEach(function (x) { x.classList.remove('aktiv'); });
+  $('feld' + k).classList.add('aktiv');
+  var el = f.el;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('zeigen'); void el.offsetWidth; el.classList.add('zeigen');
+}
+
+function eingabenMerken() {
+  if (aktuell < 0) return;
+  var d = seite(ALLE[aktuell].slug);
+  d.antworten = d.antworten || {};
+  document.querySelectorAll('#felder textarea').forEach(function (ta) {
+    var f = felder[+ta.dataset.k], v = ta.value.trim();
+    if (v) { d.antworten[f.schluessel] = v; daten.antworten[f.text] = v; } else delete d.antworten[f.schluessel];
+  });
+  d.anmerkung = $('anmerkung').value.trim();
+  sichern();
+}
+
+function senden(slug, mitFreigabe) {
+  var s = ALLE.filter(function (x) { return x.slug === slug; })[0], d = seite(slug);
+  var antworten = Object.keys(d.antworten || {}).map(function (k) {
+    var teil = k.split('\u0000'), alt = teil[0], nr = +(teil[1] || 1);
+    var anzahl = (d.anzahl && d.anzahl[alt]) || 1;
+    return { alt: alt, nr: nr, anzahl: anzahl, neu: d.antworten[k] };
+  });
+  var paket = { seite: slug, titel: s.titel, freigegeben: !!mitFreigabe, anmerkung: d.anmerkung || '', antworten: antworten,
+                zeit: new Date().toISOString() };
+  var text = '**Seite:** ' + s.titel + ' (`/' + slug + '`)\n**Freigegeben:** ' + (mitFreigabe ? 'ja' : 'noch nicht') + '\n\n';
+  if (paket.anmerkung) text += '**Wunsch zum Text:**\n> ' + paket.anmerkung.replace(/\n/g, '\n> ') + '\n\n';
+  if (antworten.length) text += '**Ausgefüllt:**\n' + antworten.map(function (a) { return '- ' + a.alt + (a.anzahl > 1 ? ' (Stelle ' + a.nr + ')' : '') + ' → ' + a.neu; }).join('\n') + '\n\n';
+  text += '```json\n' + JSON.stringify(paket) + '\n```\n';
+  var form = new URLSearchParams({ code: daten.code || '', titel: 'Prüfung: ' + s.titel + (mitFreigabe ? ' (freigegeben)' : ''), body: text });
+  d.offen = { freigabe: !!mitFreigabe }; sichern();
+  return fetch(WEBHOOK, { method: 'POST', body: form }).then(function (r) {
+    return r.text().then(function (t) {
+      if (!r.ok || /falsch/i.test(t)) throw new Error(t || r.status);
+      // Eingetragene Angaben stehen danach in der Seite selbst, die Nummerierung der übrigen Stellen ändert sich
+      delete d.offen; delete d.antworten; delete d.anzahl; d.gespeichert = true; if (mitFreigabe) d.freigegeben = true; sichern();
+    });
+  });
+}
+
+function absenden(mitFreigabe) {
+  if (aktuell < 0) return;
+  eingabenMerken();
+  var i = aktuell, slug = ALLE[i].slug;
+  var knopf = mitFreigabe ? $('freigeben') : $('speichern'); knopf.disabled = true;
+  senden(slug, mitFreigabe).then(function () {
+    toast(mitFreigabe ? '✓ Freigegeben. Ihre Angaben erscheinen in etwa zwei Minuten auf der Seite.' : 'Gespeichert.');
+    oeffne(naechsteOffene(i));
+  }).catch(function () {
+    toast('Das Senden hat nicht geklappt. Ihre Eingaben sind auf diesem Gerät gespeichert und werden beim nächsten Öffnen erneut gesendet.', true);
+  }).then(function () { knopf.disabled = false; });
+}
+
+// Ereignisse
+$('rahmen').addEventListener('load', rahmenGeladen);
+$('felder').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.zeig) zeige(+b.dataset.zeig);
+  if (b.dataset.ueber) { var ta = document.querySelector('textarea[data-k="' + b.dataset.ueber + '"]'); ta.value = daten.antworten[felder[+b.dataset.ueber].text]; b.parentNode.remove(); eingabenMerken(); }
+});
+$('felder').addEventListener('focusin', function (e) { if (e.target.dataset.k) zeige(+e.target.dataset.k); });
+$('felder').addEventListener('input', eingabenMerken);
+$('anmerkung').addEventListener('input', eingabenMerken);
+$('freigeben').onclick = function () { absenden(true); };
+$('speichern').onclick = function () { absenden(false); };
+$('ueberspringen').onclick = function () { eingabenMerken(); oeffne(naechsteOffene(aktuell)); };
+$('zurUebersicht').onclick = function () { eingabenMerken(); uebersicht(); };
+$('weiter').onclick = function () { oeffne(naechsteOffene(-1)); };
+$('gruppen').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) oeffne(+b.dataset.i); });
+
+// Start
+if (!daten.code) { $('ohneCode').hidden = false; }
+else {
+  uebersicht();
+  fetch('status.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (j) server = j; if (aktuell < 0) uebersicht(); else fortschritt();
+  }).catch(function () {});
+  // Nicht gesendete Eingaben nachholen
+  Object.keys(daten.seiten).forEach(function (slug) {
+    var o = daten.seiten[slug].offen; if (o) senden(slug, o.freigabe).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

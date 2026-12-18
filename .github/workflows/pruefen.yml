@@ -1,0 +1,42 @@
+# Übernimmt Jans Angaben aus dem Prüf-Tool (/pruefen/) in die Seiten.
+# Das Tool schickt sie über ein Make-Szenario als Issue. Übernommen werden nur Issues,
+# die über die Make-Verbindung von KlickNerd angelegt wurden und mit „Prüfung:“ beginnen.
+name: Freigaben übernehmen
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+  pages: write
+concurrency:
+  group: pruefen
+  cancel-in-progress: false
+jobs:
+  uebernehmen:
+    if: github.event.issue.user.login == 'KlickNerd' && startsWith(github.event.issue.title, 'Prüfung:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Angaben eintragen
+        id: eintragen
+        run: python3 .github/pruefen_anwenden.py "$GITHUB_EVENT_PATH"
+      - name: Speichern
+        run: |
+          git config user.name "Prüf-Tool"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nichts zu speichern"; exit 0; fi
+          git commit -m "${{ github.event.issue.title }} (#${{ github.event.issue.number }})"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Rückmeldung im Issue
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body-file bericht.md
+          if [ "${{ steps.eintragen.outputs.offen }}" = "nein" ]; then
+            gh issue close ${{ github.event.issue.number }} --reason completed
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
